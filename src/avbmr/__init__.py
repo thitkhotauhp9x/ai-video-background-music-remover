@@ -1,1 +1,1 @@
-"""AI Video Background Music Remover."""
+__version__ = "0.2.0"
