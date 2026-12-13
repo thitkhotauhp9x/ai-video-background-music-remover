@@ -1,0 +1,15 @@
+services:
+  avbmr:
+    image: manhdtk59/ai-video-background-music-remover:0.2.0
+    build: .
+    working_dir: /workspace
+    volumes:
+      # Mount the directory from which docker compose is invoked.
+      # Output is written beside the input, so this mount is read/write.
+      - type: bind
+        source: "${PWD}"
+        target: /workspace
+      - demucs-cache:/root/.cache/torch
+
+volumes:
+  demucs-cache:
