@@ -1,7 +1,9 @@
 services:
   avbmr:
-    image: manhdtk59/ai-video-background-music-remover:0.2.0
-    build: .
+    image: ghcr.io/thitkhotauhp9x/ai-video-background-music-remover:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
     working_dir: /workspace
     volumes:
       # Mount the directory from which docker compose is invoked.
