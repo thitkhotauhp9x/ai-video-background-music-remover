@@ -1,6 +1,6 @@
 services:
   avbmr:
-    image: ghcr.io/thitkhotauhp9x/ai-video-background-music-remover:latest
+    image: ghcr.io/thitkhotauhp9x/ai-video-background-music-remover:${AVBMR_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
