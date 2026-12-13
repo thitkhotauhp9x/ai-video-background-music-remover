@@ -1,8 +1,6 @@
 # AI Video Background Music Remover
 
-CLI xử lý **một video mỗi lần**, dùng Demucs để giữ stem `vocals` và FFmpeg để ghép giọng nói trở lại video. Video đầu ra được lưu **ngay cạnh video gốc**.
-
-> Chất lượng tách phụ thuộc bản phối, codec và mức độ chồng lấn giữa lời thoại với nhạc. Hãy nghe kiểm tra kết quả trước khi sử dụng chính thức.
+CLI xử lý **một video mỗi lần**, dùng Demucs để tách stem `vocals` và FFmpeg để ghép giọng nói trở lại video. Video đầu ra được lưu **ngay cạnh video gốc**.
 
 ## Yêu cầu
 
@@ -12,9 +10,9 @@ CLI xử lý **một video mỗi lần**, dùng Demucs để giữ stem `vocals`
 
 ## Chạy bằng Docker Compose
 
-Đặt `compose.yaml` trong thư mục làm việc. Compose mount thư mục hiện tại (`$PWD`) vào `/workspace` trong container. Mount có quyền đọc/ghi để lưu file kết quả cạnh video nguồn; chương trình không sửa video nguồn.
+Đặt `compose.yaml` trong thư mục làm việc và đặt video trong cùng thư mục. Compose mount thư mục hiện tại (`$PWD`) vào `/workspace` trong container. Mount có quyền đọc/ghi để lưu file kết quả cạnh video nguồn; chương trình không sửa file nguồn.
 
-Tải image:
+Tải image mới nhất từ GitHub Container Registry:
 
 ```bash
 docker compose pull
@@ -34,7 +32,7 @@ Kết quả: `./input.speech.mp4`.
 docker compose run --rm avbmr "input.mp4" --name final
 ```
 
-Kết quả: `./final.mp4`. Có thể truyền `--name final.mp4`; phần mở rộng luôn lấy từ video đầu vào.
+Kết quả: `./final.mp4`. Phần mở rộng luôn lấy từ video đầu vào.
 
 Nếu file đầu ra đã tồn tại, chương trình từ chối ghi đè. Chỉ khi muốn thay thế file cũ mới dùng:
 
@@ -42,39 +40,65 @@ Nếu file đầu ra đã tồn tại, chương trình từ chối ghi đè. Ch�
 docker compose run --rm avbmr "input.mp4" --overwrite
 ```
 
-Chọn model hoặc thiết bị:
+### Chọn phiên bản image
+
+Compose mặc định dùng tag `latest`. Để dùng một release cụ thể:
 
 ```bash
-docker compose run --rm avbmr "input.mp4" --model htdemucs --device cpu
+AVBMR_TAG=v0.2.0 docker compose pull
+AVBMR_TAG=v0.2.0 docker compose run --rm avbmr "input.mp4"
 ```
 
-## Build image từ mã nguồn
+## Build image cục bộ
+
+Nếu muốn build từ source thay vì pull image đã phát hành:
 
 ```bash
 docker compose build
 docker compose run --rm avbmr "input.mp4"
 ```
 
-Image mặc định trong Compose: `manhdtk59/ai-video-background-music-remover:0.2.0`. Đổi tag trong `compose.yaml` khi phát hành phiên bản mới.
+## GitHub Actions và phát hành
+
+Repository có hai workflow:
+
+- **CI**: chạy unit tests, compile Python và kiểm tra cú pháp Bash khi push lên `main` hoặc mở pull request vào `main`.
+- **Release**: khi push tag dạng `v*` (ví dụ `v0.2.0`), GitHub Actions chạy test, build Docker image đa nền tảng `linux/amd64` và `linux/arm64`, push lên GHCR, rồi tạo GitHub Release.
+
+Tạo một release mới:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+Image sau khi phát hành:
+
+```text
+ghcr.io/thitkhotauhp9x/ai-video-background-music-remover:v0.2.0
+ghcr.io/thitkhotauhp9x/ai-video-background-music-remover:latest
+```
+
+Lần đầu publish, kiểm tra package trong GitHub: **Profile → Packages → ai-video-background-music-remover → Package settings**. Nếu muốn mọi người pull mà không đăng nhập, đổi package visibility thành **Public**.
 
 ## Cách hoạt động
 
 1. Kiểm tra một file video đầu vào và audio stream.
 2. FFmpeg trích audio đầu tiên thành WAV 44.1 kHz stereo.
 3. Demucs chạy `--two-stems=vocals` trên CPU trong Docker.
-4. FFmpeg copy video stream, mã hóa vocals thành AAC 192 kb/s và giữ metadata.
-5. Chỉ đưa file tạm thành file đầu ra sau khi xử lý thành công.
+4. FFmpeg copy video stream, mã hóa vocals thành AAC 192 kb/s và giữ metadata cơ bản.
+5. Chỉ chuyển file tạm thành file đầu ra sau khi xử lý thành công.
 
 Model Demucs được cache trong Docker named volume `demucs-cache`, tránh tải lại model ở các lần chạy sau.
 
 ## Kiểm thử
 
 ```bash
-python -m pip install '.[dev]'
+python -m pip install "typer>=0.12,<1.0" "pytest>=8,<9"
 PYTHONPATH=src pytest -q
 ```
 
-Unit tests kiểm tra quy tắc tên file đầu ra, giữ phần mở rộng, từ chối tên đường dẫn và kiểu file không hỗ trợ. Kiểm thử end-to-end cần Docker, video mẫu và tải model Demucs.
+Unit tests kiểm tra quy tắc tên file đầu ra, giữ phần mở rộng, từ chối tên đường dẫn và các định dạng không hỗ trợ. Kiểm thử end-to-end cần Docker, video mẫu và tải model Demucs.
 
 ## Giới hạn
 
